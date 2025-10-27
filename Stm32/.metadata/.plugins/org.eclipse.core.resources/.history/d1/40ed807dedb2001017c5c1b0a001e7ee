@@ -1,0 +1,277 @@
+/*
+ * scheduler.c
+ *
+ * Created on: Oct 26, 2025
+ * Author: Duong Nguyen
+ *
+ * Mô tả:
+ * Bộ lập lịch (scheduler) này sử dụng một danh sách liên kết đôi (doubly linked list)
+ * được sắp xếp theo 'thời gian trễ tương đối'.
+ *
+ * 1. SCH_Update() (O(1)):
+ * - Chỉ cần kiểm tra và giảm 'Delay' của tác vụ đầu danh sách (head).
+ * - Khi 'Delay' == 0, nó đặt cờ 'RunMe' = 1.
+ * - Việc này có độ phức tạp O(1) vì nó không bao giờ duyệt danh sách.
+ *
+ * 2. SCH_Add_Task() (O(N)):
+ * - Tìm vị trí chính xác để chèn tác vụ mới dựa trên 'DELAY'.
+ * - Nó duy trì tính 'tương đối' của Delay.
+ * - Ví dụ: head(Delay=10) -> TaskA(Delay=5)
+ * Thêm TaskB(Delay=12):
+ * -> head(Delay=10) -> TaskB(Delay=2) -> TaskA(Delay=3)
+ *
+ * 3. SCH_Dispatch_Tasks() (O(k) + O(k*N)):
+ * - Chỉ kiểm tra các tác vụ ở đầu danh sách (head) có cờ 'RunMe' = 1.
+ * - Thực thi tác vụ.
+ * - Xóa tác vụ khỏi danh sách.
+ * - Nếu tác vụ là định kỳ (Periodic), nó sẽ gọi lại SCH_Add_Task()
+ * để thêm lại tác vụ vào đúng vị trí cho lần chạy tiếp theo.
+ */
+
+#include "main.h"        // Giả sử main.h chứa các khai báo cần thiết
+#include "scheduler.h"
+#include <stdlib.h>      // Cho malloc() và free()
+#include <stddef.h>      // Cho NULL
+
+// === Định nghĩa các biến toàn cục (đã được 'extern' trong .h) ===
+sTask *head = NULL;
+sTask *tail = NULL;
+int count = 0;
+int id = 1; // Bắt đầu ID từ 1 vì 0 là NO_TASK_ID
+Error_code_G SCH_Error_Code = RETURN_NORMAL;
+
+/**
+ * @brief Xóa tất cả các tác vụ khỏi bộ lập lịch và giải phóng bộ nhớ.
+ */
+void clear(void) {
+    sTask *temp = head;
+    while (temp != NULL) {
+        sTask *task_to_delete = temp;
+        temp = temp->next;
+        free(task_to_delete);
+    }
+
+    head = NULL;
+    tail = NULL;
+    count = 0;
+    SCH_Error_Code = RETURN_NORMAL;
+}
+
+/**
+ * @brief Khởi tạo bộ lập lịch.
+ */
+void SCH_Init(void) {
+    clear();
+    id = 1; // Reset ID generator
+}
+
+/**
+ * @brief Thêm một tác vụ mới vào danh sách, sắp xếp theo Delay.
+ * @note Đây là hàm O(N).
+ */
+uint32_t SCH_Add_Task(void (*pFunction)(), uint32_t DELAY, uint32_t PERIOD) {
+    // 1. Kiểm tra giới hạn tác vụ
+    if (count >= SCH_MAX_TASKS) {
+        SCH_Error_Code = ERROR_SCH_TOO_MANY_TASKS;
+        return NO_TASK_ID;
+    }
+
+    // 2. Cấp phát bộ nhớ cho tác vụ mới
+    sTask *new_task = (sTask *)malloc(sizeof(sTask));
+    if (new_task == NULL) {
+        SCH_Error_Code = ERROR_SCH_TOO_MANY_TASKS; // Lỗi cấp phát bộ nhớ
+        return NO_TASK_ID;
+    }
+
+    // 3. Gán giá trị cho tác vụ
+    new_task->pTask = pFunction;
+    new_task->Period = PERIOD;
+    new_task->RunMe = 0;
+    new_task->next = NULL;
+    new_task->prev = NULL;
+
+    // Gán TaskID và xử lý tràn số (tránh ID=0)
+    new_task->TaskID = id++;
+    if (id == NO_TASK_ID) {
+        id = 1;
+    }
+
+    // 4. Tìm vị trí chèn (Logic trễ tương đối)
+    if (head == NULL) {
+        // Danh sách rỗng
+        new_task->Delay = DELAY;
+        head = new_task;
+        tail = new_task;
+    } else {
+        sTask *temp = head;
+        uint32_t cumulative_delay = 0;
+        uint32_t new_delay = DELAY;
+
+        // Tìm vị trí
+        while (temp != NULL) {
+            if (new_delay < temp->Delay) {
+                // Tìm thấy vị trí: chèn new_task *trước* temp
+                break;
+            }
+            new_delay -= temp->Delay;
+            temp = temp->next;
+        }
+
+        // Gán Delay tương đối cho new_task
+        new_task->Delay = new_delay;
+
+        // 5. Chèn tác vụ vào danh sách
+        if (temp == NULL) {
+            // Chèn vào cuối
+            tail->next = new_task;
+            new_task->prev = tail;
+            tail = new_task;
+        } else if (temp == head) {
+            // Chèn vào đầu
+            new_task->next = head;
+            head->prev = new_task;
+            head = new_task;
+            // Cập nhật Delay tương đối của task sau nó
+            temp->Delay -= new_delay;
+        } else {
+            // Chèn vào giữa (trước temp)
+            new_task->prev = temp->prev;
+            new_task->next = temp;
+            temp->prev->next = new_task;
+            temp->prev = new_task;
+            // Cập nhật Delay tương đối của task sau nó
+            temp->Delay -= new_delay;
+        }
+    }
+
+    count++;
+    SCH_Error_Code = RETURN_NORMAL;
+    return new_task->TaskID;
+}
+
+/**
+ * @brief Cập nhật thời gian trễ của tác vụ đầu tiên.
+ * @note Đây là hàm O(1). Phải được gọi từ một ngắt Timer (ví dụ mỗi 1ms).
+ */
+void SCH_Update(void) {
+    if (head != NULL) {
+        // Chỉ cần kiểm tra tác vụ đầu tiên
+        if (head->Delay > 0) {
+            head->Delay--;
+        }
+
+        if (head->Delay == 0) {
+            // Tác vụ đã đến lúc chạy, đặt cờ RunMe
+            // SCH_Dispatch_Tasks() sẽ xử lý việc thực thi và lập lịch lại.
+            head->RunMe = 1;
+        }
+    }
+}
+
+/**
+ * @brief Thực thi các tác vụ đã sẵn sàng.
+ * @note Phải được gọi liên tục trong vòng lặp while(1) của main.
+ */
+void SCH_Dispatch_Tasks(void) {
+    // Chỉ kiểm tra các tác vụ ở đầu danh sách có cờ RunMe = 1
+    // (Vì các tác vụ sau đó vẫn chưa đến lúc)
+    while (head != NULL && head->RunMe == 1) {
+
+        // 1. Lưu trữ thông tin tác vụ trước khi xóa
+        void (*pFunction_to_run)(void) = head->pTask;
+        uint32_t period_of_task = head->Period;
+
+        // 2. Xóa tác vụ khỏi đầu danh sách
+        sTask *task_to_delete = head;
+        head = head->next; // Dịch chuyển head
+
+        if (head != NULL) {
+            head->prev = NULL;
+        } else {
+            tail = NULL; // Danh sách rỗng
+        }
+
+        free(task_to_delete);
+        count--;
+
+        // 3. Thực thi tác vụ
+        (*pFunction_to_run)();
+
+        // 4. Nếu là tác vụ định kỳ, thêm lại vào danh sách
+        // (Điều này sẽ tạo ra một TaskID mới, theo thiết kế của file .h)
+        if (period_of_task > 0) {
+            SCH_Add_Task(pFunction_to_run, period_of_task, period_of_task);
+        }
+    }
+}
+
+/**
+ * @brief Xóa một tác vụ khỏi danh sách dựa trên TaskID.
+ * @note Đây là hàm O(N).
+ */
+uint8_t SCH_Delete_Task(const tByte TASK_INDEX) {
+    // File .h định nghĩa TASK_INDEX là tByte (uint8_t)
+    // nhưng TaskID trong struct là uint32_t.
+    // Giả định rằng chúng ta đang tìm TaskID.
+    uint32_t task_id_to_delete = (uint32_t)TASK_INDEX;
+
+    if (head == NULL) {
+        SCH_Error_Code = ERROR_SCH_CANNOT_DELETE_TASKS;
+        return RETURN_ERROR;
+    }
+
+    sTask *temp = head;
+
+    // Tìm tác vụ
+    while (temp != NULL && temp->TaskID != task_id_to_delete) {
+        temp = temp->next;
+    }
+
+    // Không tìm thấy tác vụ
+    if (temp == NULL) {
+        SCH_Error_Code = ERROR_SCH_CANNOT_DELETE_TASKS;
+        return RETURN_ERROR;
+    }
+
+    // *** SỬA LỖI LOGIC QUAN TRỌNG ***
+    // Khi xóa 1 tác vụ, phải cộng dồn 'Delay' của nó
+    // vào tác vụ 'tiếp theo' để duy trì tính tương đối.
+    if (temp->next != NULL) {
+        temp->next->Delay += temp->Delay;
+    }
+
+    // Xóa tác vụ khỏi danh sách liên kết đôi
+    if (temp == head) {
+        head = temp->next;
+        if (head != NULL) {
+            head->prev = NULL;
+        }
+    } else if (temp == tail) {
+        tail = temp->prev;
+        if (tail != NULL) {
+            tail->next = NULL;
+        }
+    } else {
+        temp->prev->next = temp->next;
+        temp->next->prev = temp->prev;
+    }
+
+    // Xử lý trường hợp danh sách chỉ có 1 phần tử
+    if (head == NULL) {
+		tail = NULL;
+	}
+
+    free(temp);
+    count--;
+
+    SCH_Error_Code = RETURN_NORMAL;
+    return RETURN_NORMAL;
+}
+
+/**
+ * @brief (Chưa được triển khai)
+ */
+void SCH_Report_Status(void) {
+    // Chức năng này có thể được dùng để gửi thông tin lỗi
+    // qua UART hoặc một giao thức khác.
+}

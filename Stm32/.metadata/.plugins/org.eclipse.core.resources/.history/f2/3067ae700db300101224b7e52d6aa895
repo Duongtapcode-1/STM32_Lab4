@@ -1,0 +1,16 @@
+/*
+ * watchDog.c
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+#include "watchDog.h"
+
+uint32_t counter_for_watchdog = 0;
+
+
+
+
+
+

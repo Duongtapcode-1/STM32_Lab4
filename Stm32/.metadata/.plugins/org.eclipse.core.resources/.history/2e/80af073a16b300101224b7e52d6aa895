@@ -1,0 +1,41 @@
+/*
+ * timer2.c
+ *
+ * Created on: Oct 27, 2025
+ * Author: Duong Nguyen
+ */
+
+#include "timer2.h" // Include chính tệp header của nó
+
+/* --- Định nghĩa biến --- */
+// Đây là nơi các biến thực sự được tạo ra và gán giá trị ban đầu
+int timer0_counter = 0;
+int timer0_flag = 0;
+int TIMER_CYCLE = 10; // Giả sử đây là 10ms mỗi tick
+
+/* --- Định nghĩa hàm --- */
+
+/**
+ * @brief Đặt giá trị đếm cho timer 0
+ * @param duration: Thời gian mong muốn (tính bằng mili giây)
+ */
+void setTimer0(int duration) {
+    // Tính toán số "tick" cần đếm
+    timer0_counter = duration / TIMER_CYCLE;
+    timer0_flag = 0; // Reset cờ
+}
+
+/**
+ * @brief Hàm này phải được gọi lặp lại bởi một timer phần cứng (ví dụ: SysTick)
+ */
+void timer_run(void) {
+    // Chỉ đếm khi timer đang chạy (counter > 0)
+    if (timer0_counter > 0) {
+        timer0_counter--;
+
+        // Khi đếm về 0, đặt cờ báo hiệu
+        if (timer0_counter <= 0) {
+            timer0_flag = 1;
+        }
+    }
+}

@@ -1,0 +1,25 @@
+/*
+ * timer2.h
+ *
+ * Created on: Oct 27, 2025
+ * Author: Duong Nguyen
+ */
+
+#ifndef INC_TIMER2_H_
+#define INC_TIMER2_H_
+
+#include "main.h" // Hoặc "stdint.h" nếu bạn chỉ cần các kiểu dữ liệu chuẩn
+
+/* --- Biến toàn cục (Global Variables) --- */
+// Dùng 'extern' để KHAI BÁO (declare) rằng biến này tồn tại
+// và được ĐỊNH NGHĨA (defined) ở một tệp .c khác.
+extern int timer0_counter;
+extern int timer0_flag;
+extern int TIMER_CYCLE; // Bạn nên dùng 'const int' hoặc #define nếu nó là hằng số
+
+/* --- Function Prototypes --- */
+// Chỉ ghi "chữ ký" của hàm, không có thân hàm { ... }
+void setTimer0(int duration);
+void timer_run(void); // Dùng (void) để chỉ rõ hàm không nhận tham số
+
+#endif /* INC_TIMER2_H_ */

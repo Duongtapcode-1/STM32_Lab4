@@ -1,0 +1,6 @@
+function.c:12:6:ledTestRED1	8	static
+function.c:16:6:ledTestRED2	8	static
+function.c:20:6:ledTestRED3	8	static
+function.c:24:6:ledTestRED4	8	static
+function.c:28:6:ledTestRED5	8	static
+function.c:31:6:oneShot	8	static

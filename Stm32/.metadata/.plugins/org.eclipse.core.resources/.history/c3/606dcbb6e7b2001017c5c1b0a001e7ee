@@ -1,0 +1,16 @@
+/*
+ * function.h
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+#ifndef INC_FUNCTION_H_
+#define INC_FUNCTION_H_
+
+#include <stdint.h>
+
+void ledTestRED();
+void ledTestGreen();
+void ledTestYellow();
+#endif /* INC_FUNCTION_H_ */

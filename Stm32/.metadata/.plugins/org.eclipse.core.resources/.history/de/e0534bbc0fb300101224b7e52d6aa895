@@ -1,0 +1,25 @@
+/*
+ * watchDog.c
+ *
+ * Created on: Oct 27, 2025
+ * Author: Duong Nguyen
+ */
+
+#include "watchDog.h"
+#include "stm32f1xx_hal_iwdg.h"
+// #include "stm32f1xx_hal_tim.h" // (File này cho Timer, không phải IWDG)
+
+IWDG_HandleTypeDef hiwdg;
+uint32_t counter_for_watchdog = 0;
+
+void MX_IWDG_Init(void){
+    hiwdg.Instance = IWDG;
+    hiwdg.Init.Prescaler = IWDG_PRESCALER_32;
+    hiwdg.Init.Reload = 4095;
+
+    // Bạn cũng cần gọi hàm Init để áp dụng cài đặt
+    if (HAL_IWDG_Init(&hiwdg) != HAL_OK)
+    {
+        // Xử lý lỗi
+    }
+}

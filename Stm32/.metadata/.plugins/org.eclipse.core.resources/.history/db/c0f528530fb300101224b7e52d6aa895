@@ -1,0 +1,66 @@
+/*
+ * watchDog.c
+ *
+ * Created on: Oct 27, 2025
+ * Author: Duong Nguyen
+ */
+
+#include "watchDog.h" //
+ #include "stm32f1xx_hal_tim.h" // <-- Xóa dòng này, không cần thiết
+
+// Dùng 'extern' để báo rằng 'hiwdg' được định nghĩa ở main.c
+extern IWDG_HandleTypeDef hiwdg;
+// (Nếu 'hiwdg' KHÔNG có ở main.c thì bạn mới giữ dòng [IWDG_HandleTypeDef hiwdg;])
+
+// Định nghĩa biến toàn cục (đã được khai báo extern trong watchDog.h)
+uint32_t counter_for_watchdog = 0; //
+
+/**
+  * @brief  Khởi tạo IWDG bằng HAL.
+  */
+void MX_IWDG_Init(void) { //
+	hiwdg.Instance = IWDG;
+	hiwdg.Init.Prescaler = IWDG_PRESCALER_32;
+	hiwdg.Init.Reload = 4095; // ~3.2 giây với LSI 40kHz
+
+    // PHẢI CÓ HÀM NÀY ĐỂ KHỞI ĐỘNG
+	if (HAL_IWDG_Init(&hiwdg) != HAL_OK)
+	{
+		Error_Handler();
+	}
+}
+
+/**
+  * @brief  Làm mới (refresh) IWDG bằng HAL.
+  */
+void Watchdog_Refresh(void) { //
+	HAL_IWDG_Refresh(&hiwdg);
+}
+
+/**
+  * @brief  Kiểm tra xem lần reset cuối cùng có phải do IWDG không.
+  */
+unsigned char Is_Watchdog_Reset(void) { //
+    // SỬA LẠI LOGIC CHO ĐÚNG
+	if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST) != RESET)
+	{
+		// Xóa cờ reset
+		__HAL_RCC_CLEAR_RESET_FLAGS(RCC_FLAG_IWDGRST);
+		return 1; // Đúng, là do IWDG Reset
+	}
+	return 0; // Không phải
+}
+
+/**
+  * @brief  Tăng biến đếm (dùng cho software watchdog).
+  */
+void Watchdog_Counting(void) { //
+	counter_for_watchdog++; //
+}
+
+/**
+  * @brief  Reset biến đếm (dùng cho software watchdog).
+  */
+void Reset_Watchdog_Counting(void) { //
+	counter_for_watchdog = 0; //
+}

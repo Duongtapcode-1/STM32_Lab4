@@ -1,0 +1,63 @@
+/*
+ * UART.c
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+#include "UART.h"
+#include "main.h"
+#include "scheduler.h"
+#include <stdio.h>
+#include <string.h>
+
+//sTask SCH_tasks_G[SCH_MAX_TASKS];
+
+// Khai báo rằng huart1 tồn tại ở một tệp khác (cụ thể là main.c)
+extern UART_HandleTypeDef huart1;
+
+
+void Terminal_Report_Tasks(void) {
+    char tx_buffer[256]; // Bộ đệm để xây dựng chuỗi
+    int len; // Biến lưu độ dài chuỗi
+
+
+    const char* clear_screen_ansi = "\033[2J\033[H";
+    HAL_UART_Transmit(&huart1, (uint8_t*)clear_screen_ansi, strlen(clear_screen_ansi), HAL_MAX_DELAY);
+
+    // In tiêu đề
+    len = sprintf(tx_buffer, "--- STM32 TASK SCHEDULER MONITOR ---\r\n");
+    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, len, HAL_MAX_DELAY);
+
+    len = sprintf(tx_buffer, "Tick (10ms) | TaskID | pTask (Addr) | Delay | Period | RunMe\r\n");
+    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, len, HAL_MAX_DELAY);
+
+    len = sprintf(tx_buffer, "-----------------------------------------------------------------\r\n");
+    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, len, HAL_MAX_DELAY);
+
+    // Lấy thời gian hệ thống hiện tại
+    uint32_t current_tick = HAL_GetTick();
+
+    // Duyệt qua mảng tác vụ và in thông tin
+    for (int i = 0; i < SCH_MAX_TASKS; i++) {
+        // Chỉ in các slot có tác vụ (pTask không phải là NULL)
+        if (SCH_tasks_G[i].pTask != 0) {
+
+            // Định dạng chuỗi cho từng tác vụ
+            len = sprintf(tx_buffer,
+                          "%-11lu | %-6lu | 0x%08lX | %-5lu | %-6lu | %-5d\r\n",
+                          current_tick / 10, // Giả sử 1 tick hệ thống = 1ms, tick scheduler = 10ms
+                          SCH_tasks_G[i].TaskID,
+                          (uint32_t)SCH_tasks_G[i].pTask, // Ép kiểu con trỏ hàm sang số nguyên để in địa chỉ
+                          SCH_tasks_G[i].Delay,
+                          SCH_tasks_G[i].Period,
+                          SCH_tasks_G[i].RunMe);
+
+            // Gửi chuỗi
+            HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, len, HAL_MAX_DELAY);
+        }
+    }
+
+    len = sprintf(tx_buffer, "-----------------------------------------------------------------\r\n");
+    HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, len, HAL_MAX_DELAY);
+}

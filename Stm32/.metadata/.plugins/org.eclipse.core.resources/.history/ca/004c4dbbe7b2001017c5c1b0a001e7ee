@@ -1,0 +1,14 @@
+/*
+ * function.c
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+
+#include "function.h"
+#include "main.h"
+void ledTestRED(){
+	HAL_GPIO_TogglePin(GPIOA, LED_RED_Pin);
+}
+

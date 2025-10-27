@@ -1,0 +1,20 @@
+/*
+ * watchDog.h
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+#ifndef INC_WATCHDOG_H_
+#define INC_WATCHDOG_H_
+
+#include "main.h"
+
+extern uint32_t counter_for_watchdog;
+void MX_IWDG_Init(void);
+void Watchdog_Refresh(void);
+unsigned char Is_Watchdog_Reset(void);
+void Watchdog_Counting(void);
+void Reset_Watchdog_Counting(void);
+
+#endif /* INC_WATCHDOG_H_ */

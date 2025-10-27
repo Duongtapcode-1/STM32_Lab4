@@ -1,0 +1,15 @@
+/*
+ * terminal.h
+ *
+ * Created on: Oct 27, 2025
+ * Author: Duong Nguyen (Gemini)
+ */
+
+#ifndef INC_TERMINAL_H_
+#define INC_TERMINAL_H_
+
+// Khai báo (prototype) của hàm
+// để main.c và các tệp khác có thể "nhìn thấy" và gọi nó
+void Terminal_Report_Tasks(void);
+
+#endif /* INC_TERMINAL_H_ */

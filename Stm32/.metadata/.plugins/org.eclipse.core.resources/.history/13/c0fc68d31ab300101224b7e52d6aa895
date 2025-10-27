@@ -1,0 +1,20 @@
+#ifndef __TIMER2_H__
+#define __TIMER2_H__
+
+#include "main.h"
+
+// Định nghĩa chu kỳ timer mềm (ms)
+#define TIMER_CYCLE 10
+
+// Biến toàn cục
+extern int timer0_counter;
+extern int timer0_flag;
+extern int timer1_counter;
+extern int timer1_flag;
+
+// Hàm khởi tạo / chạy timer mềm
+void setTimer0(int duration);
+void setTimer1(int duration);
+void timer_run(void);
+
+#endif /* __TIMER2_H__ */

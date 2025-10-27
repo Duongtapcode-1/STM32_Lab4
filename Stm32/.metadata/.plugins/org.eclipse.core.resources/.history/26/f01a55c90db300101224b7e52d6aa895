@@ -1,0 +1,22 @@
+/*
+ * watchDog.c
+ *
+ *  Created on: Oct 27, 2025
+ *      Author: Duong Nguyen
+ */
+
+#include "watchDog.h"
+#include "main.h"
+uint32_t counter_for_watchdog = 0;
+
+void MX_IWDG_Init(void){
+	hiwdg.Instance = IWDG;
+	hiwdg.Init.Prescaler = IWDG_PRESCALER_32;
+	hiwdg.Init.Reload = 4095;
+
+}
+
+
+
+
+
